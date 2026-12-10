@@ -40,6 +40,18 @@ public interface LoginPageConfiguration {
 
   boolean isSamlEnabled();
 
+  default boolean isLdapEnabled() {
+    return false;
+  }
+
+  default String getLdapLoginTitle() {
+    return "LDAP";
+  }
+
+  default String getLdapLoginButtonText() {
+    return "Sign in with LDAP";
+  }
+
   boolean isRegistrationEnabled();
 
   boolean isAdminOnlyCustomScopes();

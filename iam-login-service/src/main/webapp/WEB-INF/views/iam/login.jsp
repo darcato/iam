@@ -90,7 +90,7 @@
         
         <div id="login-external-authn" class="${containerSpacer}">
             <c:if
-                test="${loginPageConfiguration.oidcEnabled or loginPageConfiguration.samlEnabled or IAM_X509_CAN_LOGIN}"
+                test="${loginPageConfiguration.oidcEnabled or loginPageConfiguration.samlEnabled or loginPageConfiguration.ldapEnabled or IAM_X509_CAN_LOGIN}"
             >
                 <div class="ext-login-preamble text-muted">
                     <c:choose>
@@ -171,6 +171,13 @@
                     </c:when>
                 </c:choose>
             </c:forEach>
+
+            <!-- LDAP login -->
+            <c:if test="${loginPageConfiguration.ldapEnabled}">
+                <div id="ldap-login">
+                    <jsp:include page="ldap-login-form.jsp" />
+                </div>
+            </c:if>
 
             <!-- OpenID Federation -->
             <spring:eval expression="@environment.acceptsProfiles('openid-federation')" var="openidFederationEnabled"/>

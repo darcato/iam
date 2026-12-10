@@ -217,6 +217,32 @@ iam:
     observation-window: ${IAM_LOGIN_LOCKOUT_OBSERVATION_WINDOW:5m}
     lock-duration: ${IAM_LOGIN_LOCKOUT_LOCK_DURATION:30m}
 
+# External LDAP authentication.
+# Use ldaps:// in 'url' for LDAPS, or set 'start-tls: true' with an ldap:// URL for StartTLS.
+# User lookup: search-and-bind (user-search-base + user-search-filter, optionally with a
+# manager DN for non-anonymous search) and/or direct bind with user-dn-patterns.
+# user-dn-patterns contains commas, so define it as a YAML list in an external config file, e.g.:
+#   ldap:
+#     user-dn-patterns:
+#       - "uid={0},ou=people,dc=example,dc=org"
+ldap:
+  enabled: ${IAM_LDAP_ENABLED:false}
+  provider-id: ${IAM_LDAP_PROVIDER_ID:}
+  url: ${IAM_LDAP_URL:}
+  start-tls: ${IAM_LDAP_START_TLS:false}
+  manager-dn: ${IAM_LDAP_MANAGER_DN:}
+  manager-password: ${IAM_LDAP_MANAGER_PASSWORD:}
+  user-search-base: ${IAM_LDAP_USER_SEARCH_BASE:}
+  user-search-filter: "${IAM_LDAP_USER_SEARCH_FILTER:(uid={0})}"
+  login-title: ${IAM_LDAP_LOGIN_TITLE:LDAP}
+  login-button-text: ${IAM_LDAP_LOGIN_BUTTON_TEXT:Sign in with LDAP}
+  attributes:
+    subject: ${IAM_LDAP_ATTR_SUBJECT:uid}
+    username: ${IAM_LDAP_ATTR_USERNAME:uid}
+    email: ${IAM_LDAP_ATTR_EMAIL:mail}
+    given-name: ${IAM_LDAP_ATTR_GIVEN_NAME:givenName}
+    family-name: ${IAM_LDAP_ATTR_FAMILY_NAME:sn}
+
 cache:
   enabled: ${IAM_CACHE_ENABLED:true}
   oidc-discovery-cleanup-period-secs: ${IAM_OIDC_DISCOVERY_CLEANUP_PERIOD_SECS:86400}

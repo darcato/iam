@@ -20,6 +20,7 @@ import java.util.Optional;
 
 import javax.annotation.PostConstruct;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.EnvironmentAware;
 import org.springframework.core.env.Environment;
@@ -32,6 +33,7 @@ import it.infn.mw.iam.config.IamProperties;
 import it.infn.mw.iam.config.IamProperties.LoginPageLayout.ExternalAuthnOptions;
 import it.infn.mw.iam.config.IamProperties.Logo;
 import it.infn.mw.iam.config.client_registration.ClientRegistrationProperties;
+import it.infn.mw.iam.config.ldap.IamLdapProperties;
 import it.infn.mw.iam.config.mfa.IamTotpMfaProperties;
 import it.infn.mw.iam.config.oidc.OidcProvider;
 import it.infn.mw.iam.config.oidc.OidcValidatedProviders;
@@ -42,6 +44,8 @@ public class DefaultLoginPageConfiguration implements LoginPageConfiguration, En
   public static final String DEFAULT_PRIVACY_POLICY_TEXT = "Privacy policy";
   public static final String DEFAULT_SUPPORT_TEXT = "Support";
   public static final String DEFAULT_LOGIN_BUTTON_TEXT = "Sign in";
+  public static final String DEFAULT_LDAP_LOGIN_TITLE = "LDAP";
+  public static final String DEFAULT_LDAP_LOGIN_BUTTON_TEXT = "Sign in with LDAP";
 
   private Environment env;
 
@@ -61,6 +65,9 @@ public class DefaultLoginPageConfiguration implements LoginPageConfiguration, En
 
   @Value("${iam.account-linking.enable}")
   private Boolean accountLinkingEnabled;
+
+  @Autowired(required = false)
+  private IamLdapProperties ldapProperties;
 
   private OidcValidatedProviders providers;
 
@@ -111,6 +118,28 @@ public class DefaultLoginPageConfiguration implements LoginPageConfiguration, En
   public boolean isSamlEnabled() {
 
     return samlEnabled;
+  }
+
+  @Override
+  public boolean isLdapEnabled() {
+
+    return ldapProperties != null && ldapProperties.isEnabled();
+  }
+
+  @Override
+  public String getLdapLoginTitle() {
+    if (ldapProperties == null || Strings.isNullOrEmpty(ldapProperties.getLoginTitle())) {
+      return DEFAULT_LDAP_LOGIN_TITLE;
+    }
+    return ldapProperties.getLoginTitle();
+  }
+
+  @Override
+  public String getLdapLoginButtonText() {
+    if (ldapProperties == null || Strings.isNullOrEmpty(ldapProperties.getLoginButtonText())) {
+      return DEFAULT_LDAP_LOGIN_BUTTON_TEXT;
+    }
+    return ldapProperties.getLoginButtonText();
   }
 
   @Override
@@ -196,7 +225,7 @@ public class DefaultLoginPageConfiguration implements LoginPageConfiguration, En
 
   @Override
   public boolean isExternalAuthenticationEnabled() {
-    return isOidcEnabled() || isSamlEnabled();
+    return isOidcEnabled() || isSamlEnabled() || isLdapEnabled();
   }
 
   @Override
