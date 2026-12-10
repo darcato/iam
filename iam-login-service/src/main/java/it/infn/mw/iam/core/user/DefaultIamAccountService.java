@@ -98,6 +98,7 @@ import it.infn.mw.iam.persistence.model.IamAupSignature;
 import it.infn.mw.iam.persistence.model.IamAuthority;
 import it.infn.mw.iam.persistence.model.IamGroup;
 import it.infn.mw.iam.persistence.model.IamLabel;
+import it.infn.mw.iam.persistence.model.IamLdapId;
 import it.infn.mw.iam.persistence.model.IamOidcId;
 import it.infn.mw.iam.persistence.model.IamSamlId;
 import it.infn.mw.iam.persistence.model.IamSshKey;
@@ -246,6 +247,10 @@ public class DefaultIamAccountService implements IamAccountService, ApplicationE
       oidcId.setIssuer(i.getIssuer());
       oidcId.setSubject(i.getSubject());
       account.getOidcIds().add(oidcId);
+    } else if (ExternalAuthenticationType.LDAP.equals(i.getType())) {
+      IamLdapId ldapId = new IamLdapId(i.getIssuer(), i.getSubject());
+      ldapId.setAccount(account);
+      account.getLdapIds().add(ldapId);
     } else {
       IamSamlId samlId = new IamSamlId();
       samlId.setAccount(account);
@@ -311,6 +316,7 @@ public class DefaultIamAccountService implements IamAccountService, ApplicationE
     newAccountSshKeysSanityChecks(account);
     newAccountSamlIdsSanityChecks(account);
     newAccountOidcIdsSanityChecks(account);
+    newAccountLdapIdsSanityChecks(account);
 
     // Set creation time for certificates
     account.getX509Certificates().forEach(c -> {
@@ -390,6 +396,10 @@ public class DefaultIamAccountService implements IamAccountService, ApplicationE
     account.getOidcIds().forEach(this::oidcIdSanityChecks);
   }
 
+  private void newAccountLdapIdsSanityChecks(IamAccount account) {
+    account.getLdapIds().forEach(this::ldapIdSanityChecks);
+  }
+
 
   private void newAccountSamlIdsSanityChecks(IamAccount account) {
     account.getSamlIds().forEach(this::samlIdSanityChecks);
@@ -459,6 +469,18 @@ public class DefaultIamAccountService implements IamAccountService, ApplicationE
 
       throw new CredentialAlreadyBoundException(String.format(
           "OIDC id '%s,%s' is already bound to a user", oidcId.getIssuer(), oidcId.getSubject()));
+    });
+  }
+
+  private void ldapIdSanityChecks(IamLdapId ldapId) {
+    checkNotNull(ldapId, "null ldap id");
+    checkArgument(!isNullOrEmpty(ldapId.getProvider()), "null or empty ldap id provider");
+    checkArgument(!isNullOrEmpty(ldapId.getSubject()), "null or empty ldap id subject");
+
+    accountRepo.findByLdapId(ldapId.getProvider(), ldapId.getSubject()).ifPresent(account -> {
+
+      throw new CredentialAlreadyBoundException(String.format(
+          "LDAP id '%s,%s' is already bound to a user", ldapId.getProvider(), ldapId.getSubject()));
     });
   }
 

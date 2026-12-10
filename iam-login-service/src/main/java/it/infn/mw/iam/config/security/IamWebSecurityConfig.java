@@ -16,6 +16,8 @@
 package it.infn.mw.iam.config.security;
 
 import static it.infn.mw.iam.authn.ExternalAuthenticationHandlerSupport.EXT_AUTHN_UNREGISTERED_USER_AUTH;
+import static it.infn.mw.iam.authn.ExternalAuthenticationHandlerSupport.LDAP_LOGIN_PAGE_URL;
+import static it.infn.mw.iam.authn.ExternalAuthenticationRegistrationInfo.ExternalAuthenticationType.LDAP;
 import static it.infn.mw.iam.authn.ExternalAuthenticationRegistrationInfo.ExternalAuthenticationType.OIDC;
 import static it.infn.mw.iam.authn.multi_factor_authentication.MfaVerifyController.MFA_VERIFY_URL;
 
@@ -64,6 +66,8 @@ import it.infn.mw.iam.authn.AuthenticationSuccessHandlerHelper;
 import it.infn.mw.iam.authn.CheckMultiFactorIsEnabledSuccessHandler;
 import it.infn.mw.iam.authn.ExternalAuthenticationHintService;
 import it.infn.mw.iam.authn.HintAwareAuthenticationEntryPoint;
+import it.infn.mw.iam.authn.ldap.LdapAuthenticationFilter;
+import it.infn.mw.iam.authn.ldap.LdapAuthenticationProvider;
 import it.infn.mw.iam.authn.multi_factor_authentication.ExtendedAuthenticationFilter;
 import it.infn.mw.iam.authn.multi_factor_authentication.ExtendedHttpServletRequestFilter;
 import it.infn.mw.iam.authn.multi_factor_authentication.MultiFactorVerificationFilter;
@@ -299,6 +303,8 @@ public class IamWebSecurityConfig {
       if (OIDC.equals(iamProperties.getRegistration().getAuthenticationType())) {
         discoveryId = String.format("/openid_connect_login?iss=%s",
             iamProperties.getRegistration().getOidcIssuer());
+      } else if (LDAP.equals(iamProperties.getRegistration().getAuthenticationType())) {
+        discoveryId = LDAP_LOGIN_PAGE_URL;
       } else {
         discoveryId =
             String.format("/saml/login?idp=%s", iamProperties.getRegistration().getSamlEntityId());
@@ -410,6 +416,54 @@ public class IamWebSecurityConfig {
       if (certificateVisible) {
         http.addFilter(userLoginConfig.iamX509Filter());
       }
+    }
+  }
+
+  @Configuration
+  @Order(106)
+  public static class ExternalLdapLogin extends WebSecurityConfigurerAdapter {
+
+    private final AuthenticationManager ldapAuthenticationManager;
+    private final LdapAuthenticationProvider ldapAuthenticationProvider;
+    private final LdapAuthenticationFilter ldapAuthenticationFilter;
+    private final CookieCsrfTokenRepository csrfTokenRepository;
+
+    public ExternalLdapLogin(LdapAuthenticationProvider ldapAuthenticationProvider,
+        CookieCsrfTokenRepository csrfTokenRepository,
+        @Qualifier("ldapAuthenticationFilter") LdapAuthenticationFilter ldapAuthenticationFilter,
+        @Qualifier("ldapAuthenticationManager") AuthenticationManager ldapAuthenticationManager) {
+
+      this.ldapAuthenticationProvider = ldapAuthenticationProvider;
+      this.csrfTokenRepository = csrfTokenRepository;
+      this.ldapAuthenticationFilter = ldapAuthenticationFilter;
+      this.ldapAuthenticationManager = ldapAuthenticationManager;
+    }
+
+    @Override
+    public AuthenticationManager authenticationManagerBean() throws Exception {
+
+      return ldapAuthenticationManager;
+    }
+
+    @Override
+    protected void configure(final AuthenticationManagerBuilder auth) throws Exception {
+
+      auth.authenticationProvider(ldapAuthenticationProvider);
+    }
+
+    @Override
+    protected void configure(HttpSecurity http) throws Exception {
+
+      http.antMatcher(LDAP_LOGIN_PAGE_URL + "**")
+
+        .addFilterAfter(ldapAuthenticationFilter, SecurityContextPersistenceFilter.class)
+
+        .authorizeRequests(authorize -> authorize.anyRequest().permitAll())
+
+        .sessionManagement(session -> session.enableSessionUrlRewriting(false)
+          .sessionCreationPolicy(SessionCreationPolicy.ALWAYS))
+
+        .csrf(csrf -> csrf.csrfTokenRepository(csrfTokenRepository));
     }
   }
 
