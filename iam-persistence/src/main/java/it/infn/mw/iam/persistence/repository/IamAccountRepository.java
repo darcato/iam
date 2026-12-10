@@ -52,6 +52,10 @@ public interface IamAccountRepository
   Optional<IamAccount> findByOidcId(@Param("issuer") String issuer,
       @Param("subject") String subject);
 
+  @Query("select a from IamAccount a join a.ldapIds li where li.provider = :provider and li.subject = :subject")
+  Optional<IamAccount> findByLdapId(@Param("provider") String provider,
+      @Param("subject") String subject);
+
   @Query("select a from IamAccount a join a.sshKeys sk where sk.fingerprint = :fingerprint")
   Optional<IamAccount> findBySshKeyFingerprint(@Param("fingerprint") String fingerprint);
 

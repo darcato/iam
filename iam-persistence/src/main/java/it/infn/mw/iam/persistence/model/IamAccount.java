@@ -120,6 +120,11 @@ public class IamAccount implements Serializable {
 
   @OneToMany(mappedBy = "account", cascade = CascadeType.ALL, fetch = FetchType.EAGER,
       orphanRemoval = true)
+  @JsonIgnore
+  private Set<IamLdapId> ldapIds = new HashSet<>();
+
+  @OneToMany(mappedBy = "account", cascade = CascadeType.ALL, fetch = FetchType.EAGER,
+      orphanRemoval = true)
   private Set<IamSshKey> sshKeys = new LinkedHashSet<>();
 
   @OneToMany(mappedBy = "account", cascade = CascadeType.ALL, fetch = FetchType.EAGER,
@@ -278,6 +283,16 @@ public class IamAccount implements Serializable {
     this.oidcIds = oidcIds;
   }
 
+  public Set<IamLdapId> getLdapIds() {
+
+    return ldapIds;
+  }
+
+  public void setLdapIds(Set<IamLdapId> ldapIds) {
+
+    this.ldapIds = ldapIds;
+  }
+
   public Set<IamSshKey> getSshKeys() {
 
     return sshKeys;
@@ -308,6 +323,11 @@ public class IamAccount implements Serializable {
     return !oidcIds.isEmpty();
   }
 
+  public boolean hasLdapIds() {
+
+    return !ldapIds.isEmpty();
+  }
+
   public boolean hasSshKeys() {
 
     return !sshKeys.isEmpty();
@@ -334,6 +354,20 @@ public class IamAccount implements Serializable {
 
     for (IamOidcId oidcId : ids) {
       unlink(oidcIds.iterator(), oidcId);
+    }
+  }
+
+  public void linkLdapIds(Collection<IamLdapId> ids) {
+
+    for (IamLdapId ldapId : ids) {
+      link(ldapIds, ldapId, this);
+    }
+  }
+
+  public void unlinkLdapIds(Collection<IamLdapId> ids) {
+
+    for (IamLdapId ldapId : ids) {
+      unlink(ldapIds.iterator(), ldapId);
     }
   }
 
