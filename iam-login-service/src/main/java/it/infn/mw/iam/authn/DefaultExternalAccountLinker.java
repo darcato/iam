@@ -20,10 +20,12 @@ import org.springframework.security.saml.SAMLCredential;
 import org.springframework.stereotype.Component;
 
 import it.infn.mw.iam.authn.error.AccountAlreadyLinkedError;
+import it.infn.mw.iam.authn.ldap.LdapExternalAuthenticationToken;
 import it.infn.mw.iam.authn.oidc.OidcExternalAuthenticationToken;
 import it.infn.mw.iam.authn.saml.SamlExternalAuthenticationToken;
 import it.infn.mw.iam.authn.saml.util.SamlUserIdentifierResolver;
 import it.infn.mw.iam.persistence.model.IamAccount;
+import it.infn.mw.iam.persistence.model.IamLdapId;
 import it.infn.mw.iam.persistence.model.IamOidcId;
 import it.infn.mw.iam.persistence.model.IamSamlId;
 import it.infn.mw.iam.persistence.repository.IamAccountRepository;
@@ -111,5 +113,35 @@ public class DefaultExternalAccountLinker implements ExternalAccountLinker {
     targetAccount.getSamlIds().add(iamSamlId);
     repo.save(targetAccount);
 
+  }
+
+  @Override
+  public void linkToIamAccount(IamAccount targetAccount, LdapExternalAuthenticationToken token) {
+
+    final String provider = token.getExternalAuthentication().getProvider();
+    final String subject = token.getExternalAuthentication().getSubject();
+
+    repo.findByLdapId(provider, subject).ifPresent(found -> {
+
+      if (found.equals(targetAccount)) {
+
+        String errorMsg = String.format("LDAP account '[%s] %s' is already linked to user '%s'",
+            provider, subject, found.getUsername());
+
+        throw new AccountAlreadyLinkedError(errorMsg);
+
+      } else {
+
+        String errorMsg = String.format(
+            "LDAP account '[%s] %s' is already linked to another user", provider, subject);
+
+        throw new AccountAlreadyLinkedError(errorMsg);
+      }
+    });
+
+    IamLdapId ldapId = new IamLdapId(provider, subject);
+    ldapId.setAccount(targetAccount);
+    targetAccount.getLdapIds().add(ldapId);
+    repo.save(targetAccount);
   }
 }

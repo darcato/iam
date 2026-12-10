@@ -23,6 +23,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
+import it.infn.mw.iam.authn.ldap.LdapExternalAuthenticationToken;
 import it.infn.mw.iam.authn.oidc.OidcExternalAuthenticationToken;
 import it.infn.mw.iam.authn.saml.SamlExternalAuthenticationToken;
 
@@ -36,6 +37,7 @@ public class DefaultExternalAuthenticationInfoBuilder implements ExternalAuthent
   public static final String TYPE_ATTR = "type";
   public static final String OIDC_TYPE = "oidc";
   public static final String SAML_TYPE = "saml";
+  public static final String LDAP_TYPE = "ldap";
 
   public DefaultExternalAuthenticationInfoBuilder() {
     // Empty constructor required by Spring
@@ -52,6 +54,13 @@ public class DefaultExternalAuthenticationInfoBuilder implements ExternalAuthent
 
     return token.buildAuthnInfoMap();
 
+  }
+
+  @Override
+  public Map<String, String> buildInfoMap(LdapExternalAuthenticationToken token) {
+    checkNotNull(token, "token cannot be null");
+
+    return token.buildAuthnInfoMap();
   }
 
 }

@@ -15,6 +15,7 @@
  */
 package it.infn.mw.iam.api.account_linking;
 
+import static it.infn.mw.iam.authn.ExternalAuthenticationRegistrationInfo.ExternalAuthenticationType.LDAP;
 import static it.infn.mw.iam.authn.ExternalAuthenticationRegistrationInfo.ExternalAuthenticationType.SAML;
 import static java.lang.String.format;
 
@@ -41,6 +42,7 @@ import it.infn.mw.iam.authn.x509.IamX509AuthenticationCredential;
 import it.infn.mw.iam.notification.NotificationFactory;
 import it.infn.mw.iam.notification.NotificationProperties;
 import it.infn.mw.iam.persistence.model.IamAccount;
+import it.infn.mw.iam.persistence.model.IamLdapId;
 import it.infn.mw.iam.persistence.model.IamOidcId;
 import it.infn.mw.iam.persistence.model.IamSamlId;
 import it.infn.mw.iam.persistence.model.IamX509Certificate;
@@ -121,6 +123,18 @@ public class DefaultAccountLinkingService
         .ifPresent(i -> i.setAccount(null));
 
       modified = userAccount.getSamlIds().remove(id);
+
+    } else if (LDAP.equals(type)) {
+
+      IamLdapId id = new IamLdapId(iss, sub);
+
+      userAccount.getLdapIds()
+        .stream()
+        .filter(o -> o.equals(id))
+        .findFirst()
+        .ifPresent(i -> i.setAccount(null));
+
+      modified = userAccount.getLdapIds().remove(id);
 
     } else {
 

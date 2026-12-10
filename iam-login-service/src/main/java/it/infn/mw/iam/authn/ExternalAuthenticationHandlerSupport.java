@@ -69,6 +69,8 @@ public class ExternalAuthenticationHandlerSupport implements AccountLinkingConst
   public static final String ACCOUNT_LINKING_DASHBOARD_MESSAGE_KEY = "accountLinkingMessage";
   public static final String ACCOUNT_LINKING_DASHBOARD_ERROR_KEY = "accountLinkingError";
 
+  public static final String LDAP_LOGIN_PAGE_URL = "/ldap/login";
+
 
   protected boolean hasAccountLinkingDoneKey(HttpSession session) {
     Object value = session.getAttribute(ACCOUNT_LINKING_DONE_KEY);
@@ -172,6 +174,10 @@ public class ExternalAuthenticationHandlerSupport implements AccountLinkingConst
 
       case SAML:
         redirectUrl = buildRedirectUrl("/saml/login", "idp", externalIdpId);
+        break;
+
+      case LDAP:
+        redirectUrl = LDAP_LOGIN_PAGE_URL;
         break;
 
       default:

@@ -20,6 +20,8 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.ldap.core.support.DefaultTlsDirContextAuthenticationStrategy;
@@ -30,16 +32,14 @@ import org.springframework.security.ldap.DefaultSpringSecurityContextSource;
 import org.springframework.security.ldap.authentication.BindAuthenticator;
 import org.springframework.security.ldap.authentication.LdapAuthenticator;
 import org.springframework.security.ldap.search.FilterBasedLdapUserSearch;
-import org.springframework.security.web.WebAttributes;
-import org.springframework.security.web.authentication.AuthenticationFailureHandler;
+import org.springframework.security.web.authentication.session.ChangeSessionIdAuthenticationStrategy;
 
 import com.google.common.base.Strings;
 
-import it.infn.mw.iam.authn.AuthenticationExceptionMessageHelper;
 import it.infn.mw.iam.authn.AuthenticationSuccessHandlerHelper;
-import it.infn.mw.iam.authn.ExternalAuthenticationFailureHandler;
 import it.infn.mw.iam.authn.ExternalAuthenticationSuccessHandler;
 import it.infn.mw.iam.authn.InactiveAccountAuthenticationHander;
+import it.infn.mw.iam.authn.ldap.LdapAuthenticationFailureHandler;
 import it.infn.mw.iam.authn.ldap.LdapAuthenticationFilter;
 import it.infn.mw.iam.authn.ldap.LdapAuthenticationProvider;
 import it.infn.mw.iam.authn.util.SessionTimeoutHelper;
@@ -134,22 +134,27 @@ public class IamLdapConfig {
   public LdapAuthenticationFilter ldapAuthenticationFilter(
       @Qualifier("ldapAuthenticationManager") AuthenticationManager ldapAuthenticationManager,
       AuthenticationSuccessHandlerHelper successHandlerHelper,
-      AuthenticationExceptionMessageHelper errorMessageHelper) {
+      @Value("${iam.dashboard.base-path:/dashboard}") String dashboardBasePath) {
 
     LdapAuthenticationFilter filter = new LdapAuthenticationFilter();
     filter.setAuthenticationManager(ldapAuthenticationManager);
+    filter.setSessionAuthenticationStrategy(new ChangeSessionIdAuthenticationStrategy());
     filter.setAuthenticationSuccessHandler(
         new ExternalAuthenticationSuccessHandler("/start-registration", successHandlerHelper));
-
-    ExternalAuthenticationFailureHandler delegateFailureHandler =
-        new ExternalAuthenticationFailureHandler(errorMessageHelper);
-
-    AuthenticationFailureHandler failureHandler = (request, response, exception) -> {
-      request.getSession().setAttribute(WebAttributes.AUTHENTICATION_EXCEPTION, exception);
-      delegateFailureHandler.onAuthenticationFailure(request, response, exception);
-    };
-
-    filter.setAuthenticationFailureHandler(failureHandler);
+    filter.setAuthenticationFailureHandler(new LdapAuthenticationFailureHandler(dashboardBasePath));
     return filter;
+  }
+
+  /**
+   * Prevents Spring Boot from registering the LDAP filter as a global servlet filter: it must run
+   * only inside the dedicated Spring Security filter chain.
+   */
+  @Bean
+  public FilterRegistrationBean<LdapAuthenticationFilter> ldapAuthenticationFilterRegistration(
+      @Qualifier("ldapAuthenticationFilter") LdapAuthenticationFilter filter) {
+    FilterRegistrationBean<LdapAuthenticationFilter> registration =
+        new FilterRegistrationBean<>(filter);
+    registration.setEnabled(false);
+    return registration;
   }
 }

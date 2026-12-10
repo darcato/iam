@@ -29,7 +29,7 @@ public class ExternalAuthenticationRegistrationInfo implements Serializable {
   private static final long serialVersionUID = 1L;
 
   public enum ExternalAuthenticationType {
-    OIDC, SAML
+    OIDC, SAML, LDAP
   }
 
   @JsonProperty("type")
